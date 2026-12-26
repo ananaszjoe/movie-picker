@@ -63,4 +63,6 @@ films[4]['cast']=['Taron Egerton','Nikita Efremov','Sofia Lebedeva']
 films[10]['genres']=['Sci-Fi','Adventure','Drama']
 films[3]['genres']=['Crime','Drama','Thriller']
 films[12]['genres'].append('Fantasy')
+from expand import additions
+films.extend(additions())
 pathlib.Path('docs/data.js').write_text('const films='+json.dumps(films,ensure_ascii=False,indent=2))

@@ -1,11 +1,15 @@
-const $=s=>document.querySelector(s), dialog=$('dialog'), order=[10,6,9,1,12,3,5,4,0,2,7,11,8,13].map(i=>films[i])
+const $=s=>document.querySelector(s), dialog=$('dialog'), order=[10,6,9,1,12,14,3,5,4,0,2,7,11,8,13].map(i=>films[i]).concat(films.slice(15))
 let saved=new Set(),mine=false,results=[],active,slide=0
 try{saved=new Set(JSON.parse(localStorage.reelhouse||'[]'))}catch{}
 const genres=[...new Set(order.flatMap(m=>m.genres))].sort()
 genres.forEach(g=>genre.add(new Option(g,g)))
 const art=(m,type='background')=>'art/'+m.id+type+'.jpg'
-const info=m=>`<div class="meta"><span>${m.year}</span> · <span>${Math.floor(m.minutes/60)}h ${m.minutes%60}m</span> · <a target="_blank" rel="noopener" href="https://www.imdb.com/title/${m.id}/"><b>IMDb</b> ${m.rating}</a><a target="_blank" rel="noopener" href="https://www.rottentomatoes.com/m/${m.rt}" aria-label="Rotten Tomatoes ${m.audience?'audience':'critics'} ${m.score}%">${m.audience?'🍿 Audience':'🍅'} ${m.score}%</a></div>`
-const trailer=m=>`<button class="hot" data-play="${m.id}">▶ &nbsp; Watch trailer${m.alias?' (DE)':''}</button>`
+const availability=$('#availability'), formatFilter=$('#formatFilter')
+const statusText=m=>m.download?'Download necessary':'Owned'
+const runtime=m=>m.series?(m.minutes?'Series · ~'+m.minutes+' min/ep':'Series'):Math.floor(m.minutes/60)+'h '+m.minutes%60+'m'
+const info=m=>`<div class="meta"><span>${m.year}</span> · <span>${runtime(m)}</span> · <a target="_blank" rel="noopener" href="https://www.imdb.com/title/${m.id}/"><b>IMDb</b> ${m.rating}</a>${m.score?`<a target="_blank" rel="noopener" href="https://www.rottentomatoes.com/${m.series?'':'m/'}${m.rt}" aria-label="Rotten Tomatoes ${m.audience?'audience':'critics'} ${m.score}%">${m.audience?'🍿 Audience':'🍅'} ${m.score}%</a>`:''}</div>`
+const trailer=m=>`<button class="hot" data-play="${m.id}">▶ &nbsp; Watch trailer${['tt0082045','tt0069697','tt1003052'].includes(m.id)?' (DE)':''}</button>`
+const notes=m=>`<div class="notes"><span class="${m.download?'needed':'owned'}">${statusText(m)}</span>${m.credit?`<span>${m.credit==='Possibly Kinga'?'Possibly recommended by Kinga':'Recommended by '+m.credit}</span>`:''}${m.note?`<span>${m.note}</span>`:''}</div>`
 function show(){
  const m=order[slide]
  hero.style.setProperty('--image','url('+art(m)+')')
@@ -17,7 +21,7 @@ order.slice(0,5).forEach((m,i)=>{
 })
 const clean=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()
 function shelf(title,items){
- return `<section>${title?`<h2>${title}</h2>`:''}<div class="rail"><button class="prev" aria-label="Scroll left">‹</button><div class="cards">${items.map(m=>`<button class="card" data-id="${m.id}"><img alt="" src="${art(m,'poster')}"><strong>${m.title}</strong><span>${m.year} · ${m.minutes} min</span></button>`).join('')}</div><button class="next" aria-label="Scroll right">›</button></div></section>`
+ return `<section>${title?`<h2>${title}</h2>`:''}<div class="rail"><button class="prev" aria-label="Scroll left">‹</button><div class="cards">${items.map(m=>`<button class="card" data-id="${m.id}"><img loading="lazy" alt="" src="${art(m,'poster')}"><strong>${m.title}</strong><span>${m.year} · ${m.series?'Series':m.minutes+' min'}</span><span class="${m.download?'needed':'owned'}">${statusText(m)}</span></button>`).join('')}</div><button class="next" aria-label="Scroll right">›</button></div></section>`
 }
 function arrows(){
  document.querySelectorAll('.cards').forEach(c=>{
@@ -26,27 +30,30 @@ function arrows(){
  })
 }
 function render(){
- const q=clean(query.value.trim()),browse=!mine&&!q&&!genre.value&&lengthFilter.value==='999'
- results=order.filter(m=>(!mine||saved.has(m.id))&&clean([m.title,m.alias,...m.cast,...m.genres,m.year].join(' ')).includes(q)&&(!genre.value||m.genres.includes(genre.value))&&m.minutes<=+lengthFilter.value)
+ const q=clean(query.value.trim()),browse=!availability.value&&!formatFilter.value&&!mine&&!q&&!genre.value&&lengthFilter.value==='999'
+ results=order.filter(m=>(!availability.value||availability.value===(m.download?'download':'owned'))&&(!formatFilter.value||formatFilter.value===(m.series?'series':'film'))&&(!mine||saved.has(m.id))&&clean([m.title,m.alias,m.credit,m.note,...m.cast,...m.genres,m.year].join(' ')).includes(q)&&(!genre.value||m.genres.includes(genre.value))&&(lengthFilter.value==='999'||(m.minutes>0&&m.minutes<=+lengthFilter.value)))
  hero.hidden=!browse;home.classList.toggle('on',!mine);list.classList.toggle('on',mine)
  pick.disabled=!results.length
  heading.innerHTML=(mine?'My List':q?'Search results':'Our collection')+' <em>'+results.length+'</em>'
  rows.innerHTML=results.length?shelf('',results):'<p>'+(mine&&!saved.size?'Open a movie and choose “Add to list” to save it here.':'No matches. Try another title or filter.')+'</p><button id="reset">Show all movies</button>'
  rows.classList.toggle('grid',!browse)
+ if(browse){
+  rows.insertAdjacentHTML('beforeend',shelf('Recommended by friends & family',order.filter(m=>m.credit))+shelf('Series',order.filter(m=>m.series)))
+ }
  if(browse) for(const g of ['Comedy','Drama','Action','Sci-Fi','Adventure','Horror','Thriller','Fantasy','Mystery','Crime'])rows.insertAdjacentHTML('beforeend',shelf(g,order.filter(m=>m.genres.includes(g))))
  arrows()
 }
-function reset(flag=false){mine=flag;query.value=genre.value='';lengthFilter.value='999';render();scrollTo(0,0)}
+function reset(flag=false){mine=flag;query.value=availability.value=formatFilter.value=genre.value='';lengthFilter.value='999';render();scrollTo(0,0)}
 function openMovie(m,play=false,random=false){
  active=m
  detail.innerHTML=`${play?`<iframe title="${m.title} trailer" src="https://www.youtube-nocookie.com/embed/${m.video}?autoplay=1" allow="autoplay; fullscreen" allowfullscreen></iframe>`:`<img alt="" src="${art(m)}">`}
- <article>${random?'<small>YOUR MOVIE NIGHT PICK</small>':''}<h2 id="name">${m.title}</h2>${m.alias||''}${info(m)}<p>${m.plot}</p><p>${m.genres.join(' · ')}<br>Starring ${m.cast.join(', ')}</p><div class="actions">${play?`<a href="https://www.youtube.com/watch?v=${m.video}" target="_blank" rel="noopener">Open on YouTube ↗</a>`:trailer(m)}<button id="save">${saved.has(m.id)?'✓ In my list':'+ Add to list'}</button>${random&&results.length>1?'<button id="again">Pick again</button>':''}</div></article>`
+ <article>${random?'<small>YOUR MOVIE NIGHT PICK</small>':''}<h2 id="name">${m.title}</h2>${m.alias||''}${info(m)}${notes(m)}<p>${m.plot}</p><p>${m.genres.join(' · ')}<br>Starring ${m.cast.join(', ')}</p><div class="actions">${play?`<a href="https://www.youtube.com/watch?v=${m.video}" target="_blank" rel="noopener">Open on YouTube ↗</a>`:trailer(m)}<button id="save">${saved.has(m.id)?'✓ In my list':'+ Add to list'}</button>${random&&results.length>1?'<button id="again">Pick again</button>':''}</div></article>`
  if(!dialog.open)dialog.showModal()
  dialog.scrollTop=0;$('#close').focus()
 }
 function choose(){const pool=results.filter(m=>m!==active||results.length===1);if(pool.length)openMovie(pool[Math.floor(Math.random()*pool.length)],false,true)}
 pick.onclick=choose;home.onclick=brand.onclick=()=>reset();list.onclick=()=>reset(true)
-query.oninput=genre.onchange=lengthFilter.onchange=render
+query.oninput=availability.onchange=formatFilter.onchange=genre.onchange=lengthFilter.onchange=render
 $('#close').onclick=()=>dialog.close()
 dialog.onclose=()=>detail.replaceChildren()
 document.onclick=e=>{
