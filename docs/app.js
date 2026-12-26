@@ -1,0 +1,77 @@
+const $=s=>document.querySelector(s), dialog=$('dialog'), order=[10,6,9,1,12,3,5,4,0,2,7,11,8,13].map(i=>films[i])
+let saved=new Set(),mine=false,results=[],active,slide=0
+try{saved=new Set(JSON.parse(localStorage.reelhouse||'[]'))}catch{}
+const genres=[...new Set(order.flatMap(m=>m.genres))].sort()
+genres.forEach(g=>genre.add(new Option(g,g)))
+const art=(m,type='background')=>'art/'+m.id+type+'.jpg'
+const info=m=>`<div class="meta"><span>${m.year}</span> · <span>${Math.floor(m.minutes/60)}h ${m.minutes%60}m</span> · <a target="_blank" rel="noopener" href="https://www.imdb.com/title/${m.id}/"><b>IMDb</b> ${m.rating}</a><a target="_blank" rel="noopener" href="https://www.rottentomatoes.com/m/${m.rt}" aria-label="Rotten Tomatoes ${m.audience?'audience':'critics'} ${m.score}%">${m.audience?'🍿 Audience':'🍅'} ${m.score}%</a></div>`
+const trailer=m=>`<button class="hot" data-play="${m.id}">▶ &nbsp; Watch trailer${m.alias?' (DE)':''}</button>`
+function show(){
+ const m=order[slide]
+ hero.style.setProperty('--image','url('+art(m)+')')
+ feature.innerHTML=`<small>TONIGHT’S SPOTLIGHT</small><h1>${m.title}</h1>${info(m)}<p>${m.plot}</p><div class="actions">${trailer(m)}<button data-id="${m.id}">ⓘ &nbsp; More info</button></div>`
+ dots.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',i===slide))
+}
+order.slice(0,5).forEach((m,i)=>{
+ const b=document.createElement('button');b.ariaLabel='Feature '+m.title;b.onclick=()=>{slide=i;show()};dots.append(b)
+})
+const clean=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()
+function shelf(title,items){
+ return `<section>${title?`<h2>${title}</h2>`:''}<div class="rail"><button class="prev" aria-label="Scroll left">‹</button><div class="cards">${items.map(m=>`<button class="card" data-id="${m.id}"><img alt="" src="${art(m,'poster')}"><strong>${m.title}</strong><span>${m.year} · ${m.minutes} min</span></button>`).join('')}</div><button class="next" aria-label="Scroll right">›</button></div></section>`
+}
+function arrows(){
+ document.querySelectorAll('.cards').forEach(c=>{
+ const update=()=>{c.previousElementSibling.hidden=c.scrollLeft<2;c.nextElementSibling.hidden=c.scrollLeft+c.clientWidth>=c.scrollWidth-2}
+ c.onscroll=update;update()
+ })
+}
+function render(){
+ const q=clean(query.value.trim()),browse=!mine&&!q&&!genre.value&&lengthFilter.value==='999'
+ results=order.filter(m=>(!mine||saved.has(m.id))&&clean([m.title,m.alias,...m.cast,...m.genres,m.year].join(' ')).includes(q)&&(!genre.value||m.genres.includes(genre.value))&&m.minutes<=+lengthFilter.value)
+ hero.hidden=!browse;home.classList.toggle('on',!mine);list.classList.toggle('on',mine)
+ pick.disabled=!results.length
+ heading.innerHTML=(mine?'My List':q?'Search results':'Our collection')+' <em>'+results.length+'</em>'
+ rows.innerHTML=results.length?shelf('',results):'<p>'+(mine&&!saved.size?'Open a movie and choose “Add to list” to save it here.':'No matches. Try another title or filter.')+'</p><button id="reset">Show all movies</button>'
+ rows.classList.toggle('grid',!browse)
+ if(browse) for(const g of ['Comedy','Drama','Action','Sci-Fi','Adventure','Horror','Thriller','Fantasy','Mystery','Crime'])rows.insertAdjacentHTML('beforeend',shelf(g,order.filter(m=>m.genres.includes(g))))
+ arrows()
+}
+function reset(flag=false){mine=flag;query.value=genre.value='';lengthFilter.value='999';render();scrollTo(0,0)}
+function openMovie(m,play=false,random=false){
+ active=m
+ detail.innerHTML=`${play?`<iframe title="${m.title} trailer" src="https://www.youtube-nocookie.com/embed/${m.video}?autoplay=1" allow="autoplay; fullscreen" allowfullscreen></iframe>`:`<img alt="" src="${art(m)}">`}
+ <article>${random?'<small>YOUR MOVIE NIGHT PICK</small>':''}<h2 id="name">${m.title}</h2>${m.alias||''}${info(m)}<p>${m.plot}</p><p>${m.genres.join(' · ')}<br>Starring ${m.cast.join(', ')}</p><div class="actions">${play?`<a href="https://www.youtube.com/watch?v=${m.video}" target="_blank" rel="noopener">Open on YouTube ↗</a>`:trailer(m)}<button id="save">${saved.has(m.id)?'✓ In my list':'+ Add to list'}</button>${random&&results.length>1?'<button id="again">Pick again</button>':''}</div></article>`
+ if(!dialog.open)dialog.showModal()
+ dialog.scrollTop=0;$('#close').focus()
+}
+function choose(){const pool=results.filter(m=>m!==active||results.length===1);if(pool.length)openMovie(pool[Math.floor(Math.random()*pool.length)],false,true)}
+pick.onclick=choose;home.onclick=brand.onclick=()=>reset();list.onclick=()=>reset(true)
+query.oninput=genre.onchange=lengthFilter.onchange=render
+$('#close').onclick=()=>dialog.close()
+dialog.onclose=()=>detail.replaceChildren()
+document.onclick=e=>{
+ const b=e.target.closest('button')
+ if(e.target===dialog&& !detail.contains(e.target))dialog.close()
+ if(!b)return
+ const id=b.dataset.id||b.dataset.play
+ if(id)openMovie(films.find(m=>m.id===id),!!b.dataset.play)
+ if(b.id==='again')choose()
+ if(b.id==='reset')reset()
+ if(b.id==='save'){
+ const key=active.id
+ if(saved.has(key))saved.delete(key);else saved.add(key)
+ try{localStorage.reelhouse=JSON.stringify([...saved])}catch{}
+ b.textContent=saved.has(key)?'✓ In my list':'+ Add to list'
+ if(mine)render()
+ }
+ if(b.matches('.prev,.next')){const c=b.parentElement.querySelector('.cards');c.scrollBy({left:c.clientWidth*.85*(b.matches('.next')?1:-1),behavior:'smooth'})}
+}
+document.onkeydown=e=>{
+ if(dialog.open||!e.target.matches('.card')||!e.key.startsWith('Arrow'))return
+ e.preventDefault()
+ const b=e.target,c=b.parentElement,i=[...c.children].indexOf(b),step=e.key==='ArrowRight'||e.key==='ArrowDown'?1:-1
+ if(['ArrowRight','ArrowLeft'].includes(e.key))c.children[i+step]?.focus()
+ else if(rows.classList.contains('grid'))c.children[i+step*getComputedStyle(c).gridTemplateColumns.split(' ').length]?.focus()
+ else{const rails=[...document.querySelectorAll('.cards')],other=rails[rails.indexOf(c)+step];if(other)other.children[Math.min(i,other.children.length-1)].focus();else if(step<0)genre.focus()}
+}
+window.onresize=arrows;show();render()
