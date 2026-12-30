@@ -2022,5 +2022,71 @@ const films=[
     "download": true,
     "plot": "People who have faced daunting challenges at home travel across Canada to try something that puts their courage to a new test.",
     "video": "v6ZgxhD_rFU"
+  },
+  {
+    "id": "tt12593682",
+    "title": "Bullet Train",
+    "year": "2022",
+    "cast": [
+      "Brad Pitt",
+      "Joey King",
+      "Aaron Taylor-Johnson"
+    ],
+    "genres": [
+      "Action",
+      "Comedy",
+      "Thriller"
+    ],
+    "minutes": 126,
+    "rating": "7.3",
+    "rt": "bullet_train_2022",
+    "score": "53",
+    "audience": false,
+    "videos": {
+      "0IOsk2Vlc4o": [
+        "BULLET TRAIN - Official Trailer (HD)",
+        "Sony Pictures Entertainment"
+      ]
+    },
+    "credit": "",
+    "note": "",
+    "alias": "",
+    "series": false,
+    "download": true,
+    "plot": "A hitman hoping for an easy job boards a train from Tokyo to Kyoto to collect a briefcase. Several fellow passengers have other plans.",
+    "video": "0IOsk2Vlc4o"
+  },
+  {
+    "id": "tt8014982",
+    "title": "The Body",
+    "year": "2026",
+    "cast": [
+      "Kristina Bogic",
+      "Geena Meszaros",
+      "Sara Boustany"
+    ],
+    "genres": [
+      "Drama",
+      "Horror",
+      "Thriller"
+    ],
+    "minutes": 55,
+    "rating": "7.3",
+    "rt": "tv/the_body_2026",
+    "score": "88",
+    "audience": false,
+    "videos": {
+      "wl7uj7n7DoY": [
+        "The Body | Official Trailer | Netflix",
+        "Netflix"
+      ]
+    },
+    "credit": "",
+    "note": "Netflix",
+    "alias": "",
+    "series": true,
+    "download": true,
+    "plot": "A Halloween initiation takes a frightening turn for a Catholic school dance team. As strange visions spread, the girls begin to question what happened that night.",
+    "video": "wl7uj7n7DoY"
   }
 ]

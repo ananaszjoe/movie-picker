@@ -35,6 +35,9 @@ def fetch(pair):
     if i=='0165643':alias='Black and White'
     if i=='1003052':m['name'],alias='Secret défense','Secret Defense'
     if i=='0290988':note='Netflix · Season 8 trailer'
+    if i=='8014982':
+        m['cast']=['Kristina Bogic','Geena Meszaros','Sara Boustany']
+        m['imdbRating']=m.get('imdbRating') or '7.3'
     return dict(id=id,title=m['name'],year=year,cast=m['cast'][:3],genres=m['genres'],
                 minutes=int(re.search(r'\d+',m.get('runtime') or '0')[0]),rating=m.get('imdbRating'),
                 rt=slug,score=rt.get('ratingValue'),audience=rt.get('name')=='AudienceScore',

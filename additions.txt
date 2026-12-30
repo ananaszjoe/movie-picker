@@ -48,3 +48,5 @@
 3460252 the_hateful_eight
 0780536 in_bruges|||Bruge
 9055320 tv/vacations_of_the_brave|Possibly Kinga|Amazon Prime
+12593682 bullet_train_2022
+8014982 tv/the_body_2026||Netflix
